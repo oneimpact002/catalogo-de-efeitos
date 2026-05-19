@@ -1,0 +1,575 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EffectCard from '../components/effects/EffectCard.astro';
+
+/*
+  ─── MAPEAMENTO DE EFEITOS ───────────────────────────────────────────
+  Cada efeito contém: number, title, category e code (instrução interna).
+  O campo "code" é a referência para IAs replicarem o efeito.
+  Não é exibido na interface — fica aqui como fonte de verdade.
+  ─────────────────────────────────────────────────────────────────────
+
+  #01 — Shimmer Button
+  code:
+    .shimmer-btn { position:relative; padding:12px 28px; background:#7c6af7;
+      color:#fff; border:none; border-radius:8px; font-size:15px;
+      font-weight:600; cursor:pointer; overflow:hidden; }
+    .shimmer-btn::after { content:''; position:absolute; top:0; left:-100%;
+      width:60%; height:100%;
+      background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);
+      transform:skewX(-20deg); animation:shimmer 2s infinite; }
+    @keyframes shimmer { 0%{left:-100%} 100%{left:160%} }
+
+  #02 — Botão com Seta
+  code:
+    .arrow-btn { display:inline-flex; align-items:center; gap:8px;
+      padding:12px 24px; background:transparent; color:#e2e2f0;
+      border:1.5px solid #3a3a55; border-radius:8px; font-size:15px;
+      font-weight:500; cursor:pointer;
+      transition:gap .25s, border-color .25s, color .25s; }
+    .arrow-btn:hover { gap:14px; border-color:#7c6af7; color:#7c6af7; }
+    .arrow { display:inline-block; transition:transform .25s; }
+    .arrow-btn:hover .arrow { transform:translateX(4px); }
+
+  #03 — Texto Gradiente
+  code:
+    .gradient-text { background:linear-gradient(135deg,#7c6af7,#e96bff);
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      background-clip:text; font-size:36px; font-weight:700; }
+
+  #04 — Gradiente Animado
+  code:
+    .animated-gradient { background:linear-gradient(270deg,#7c6af7,#e96bff,#4fc3f7,#7c6af7);
+      background-size:300% 300%; -webkit-background-clip:text;
+      -webkit-text-fill-color:transparent; background-clip:text;
+      font-size:36px; font-weight:700; animation:grad 4s ease infinite; }
+    @keyframes grad { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+
+  #05 — Word Reveal
+  code:
+    Quebrar o texto em <span> por palavra. Animar cada span com opacity+translateY e animation-delay escalonado.
+    .word-reveal span { display:inline-block; opacity:0; transform:translateY(18px);
+      animation:word-up .5s ease forwards; }
+    .word-reveal span:nth-child(1){animation-delay:0s}
+    .word-reveal span:nth-child(2){animation-delay:.15s}
+    .word-reveal span:nth-child(3){animation-delay:.3s}
+    @keyframes word-up { to { opacity:1; transform:translateY(0); } }
+    Usar IntersectionObserver para disparar a classe ao entrar na viewport.
+
+  #06 — Fade da Lateral
+  code:
+    .fade-side { opacity:0; transform:translateX(-28px);
+      animation:fade-left .7s ease forwards; }
+    @keyframes fade-left { to { opacity:1; transform:translateX(0); } }
+    Disparar via IntersectionObserver: adicionar classe .fade-side ao elemento ao entrar na tela.
+
+  #07 — Texto Digitado
+  code:
+    JS puro — iterar sobre string caractere a caractere com setTimeout recursivo.
+    const el = document.querySelector('.typed');
+    const text = 'Seu texto aqui'; let i = 0; el.textContent = '';
+    const type = () => { if(i < text.length){ el.textContent += text[i++]; setTimeout(type, 70); } };
+    type();
+    Cursor piscante: .typed::after{ content:'|'; animation:blink 1s step-end infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  #08 — Glitch Text
+  code:
+    Pseudo-elementos ::before e ::after com content:attr(data-text), posição absolute e clip-path animado.
+    HTML: <p class="glitch" data-text="Glitch">Glitch</p>
+    .glitch { position:relative; font-size:28px; font-weight:700; color:#e2e2f0; }
+    .glitch::before,.glitch::after { content:attr(data-text); position:absolute; top:0; left:0; width:100%; }
+    .glitch::before { color:#ff00ea; animation:g1 2.5s infinite; }
+    .glitch::after  { color:#00f5ff; animation:g2 2.5s infinite; }
+    @keyframes g1 {
+      0%,90%,100%{ clip-path:inset(0 0 100% 0); transform:translate(0); }
+      20%{ clip-path:inset(20% 0 60% 0); transform:translate(-3px,2px); }
+      50%{ clip-path:inset(55% 0 25% 0); transform:translate(3px,-1px); }
+    }
+    @keyframes g2 {
+      0%,85%,100%{ clip-path:inset(0 0 100% 0); transform:translate(0); }
+      30%{ clip-path:inset(60% 0 15% 0); transform:translate(3px,-2px); }
+      60%{ clip-path:inset(10% 0 70% 0); transform:translate(-3px,1px); }
+    }
+
+  #09 — Wave Text
+  code:
+    Cada letra é um span. Animar translateY com animation-delay escalonado.
+    HTML: <p class="wave-text"><span>O</span><span>n</span><span>d</span><span>a</span></p>
+    .wave-text span { display:inline-block; animation:wave-up 1.2s ease-in-out infinite; }
+    .wave-text span:nth-child(1){animation-delay:0s}
+    .wave-text span:nth-child(2){animation-delay:.1s}
+    .wave-text span:nth-child(3){animation-delay:.2s}
+    .wave-text span:nth-child(4){animation-delay:.3s}
+    @keyframes wave-up { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+  #10 — Blur Reveal
+  code:
+    Começa com filter:blur + opacity:0. Anima até blur(0) + opacity:1. Disparar via IntersectionObserver.
+    .blur-reveal { opacity:0; filter:blur(10px); font-size:22px; font-weight:700; }
+    .blur-reveal.play { animation:blur-in .9s ease forwards; }
+    @keyframes blur-in { to { opacity:1; filter:blur(0); } }
+
+  #11 — Split Reveal
+  code:
+    Duas metades do texto vindas de lados opostos.
+    HTML: <p class="split-reveal"><span class="sl">Split</span><span class="sr">Reveal</span></p>
+    .split-reveal { display:flex; gap:8px; font-size:22px; font-weight:700; }
+    .sl { opacity:0; transform:translateX(-30px); }
+    .sr { opacity:0; transform:translateX(30px); }
+    .split-reveal.play .sl { animation:sl-in .6s ease forwards; }
+    .split-reveal.play .sr { animation:sr-in .6s ease forwards .1s; }
+    @keyframes sl-in { to { opacity:1; transform:translateX(0); } }
+    @keyframes sr-in { to { opacity:1; transform:translateX(0); } }
+
+  #12 — Neon Glow
+  code:
+    text-shadow pulsante com múltiplas camadas. Puro CSS, infinito.
+    .neon-text { font-size:26px; font-weight:700; color:#fff;
+      animation:neon-pulse 2s ease-in-out infinite; }
+    @keyframes neon-pulse {
+      0%,100%{ text-shadow:0 0 5px #7c6af7, 0 0 15px #7c6af7, 0 0 30px #7c6af7; }
+      50%{ text-shadow:0 0 2px #e96bff, 0 0 10px #e96bff, 0 0 25px #e96bff, 0 0 50px #e96bff; }
+    }
+
+  #13 — Scramble Text
+  code:
+    JS — ciclar caracteres aleatórios antes de revelar a palavra final letra a letra.
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$';
+    const original = 'Scramble'; let iter = 0;
+    const run = () => { const iv = setInterval(() => {
+      el.textContent = original.split('').map((c,i) =>
+        i < iter ? original[i] : chars[Math.floor(Math.random()*chars.length)]
+      ).join('');
+      iter += 0.3;
+      if(iter >= original.length){ clearInterval(iv); el.textContent = original; iter = 0; setTimeout(run,2000); }
+    }, 40); };
+    run();
+*/
+---
+
+<Layout>
+  <header class="page-header">
+    <h1>Catálogo de Efeitos UI</h1>
+    <p>Efeitos prontos para replicar em projetos de clientes.</p>
+  </header>
+
+  <!-- BOTÕES -->
+  <section id="botoes" class="category-section">
+    <h2 class="cat-title">Botões</h2>
+    <div class="grid">
+
+      <EffectCard number={1} title="Shimmer Button">
+        <button class="shimmer-btn">Clique aqui</button>
+      </EffectCard>
+
+      <EffectCard number={2} title="Botão com Seta">
+        <button class="arrow-btn">Saiba mais <span class="arrow">→</span></button>
+      </EffectCard>
+
+    </div>
+  </section>
+
+  <!-- ANIMAÇÕES DE TEXTO -->
+  <section id="animacoes-texto" class="category-section">
+    <h2 class="cat-title">Animações de Texto</h2>
+    <div class="grid">
+
+      <EffectCard number={5} title="Word Reveal">
+        <p class="word-reveal" aria-label="Palavra por palavra">
+          <span>Palavra</span>
+          <span>por</span>
+          <span>palavra</span>
+        </p>
+      </EffectCard>
+
+      <EffectCard number={6} title="Fade da Lateral">
+        <p class="fade-side">Texto deslizando</p>
+      </EffectCard>
+
+      <EffectCard number={7} title="Texto Digitado">
+        <p class="typed"></p>
+      </EffectCard>
+
+      <EffectCard number={8} title="Glitch Text">
+        <p class="glitch" data-text="Glitch">Glitch</p>
+      </EffectCard>
+
+      <EffectCard number={9} title="Wave Text">
+        <p class="wave-text">
+          <span>O</span><span>n</span><span>d</span><span>a</span>
+          <span> </span>
+          <span>T</span><span>e</span><span>x</span><span>t</span>
+        </p>
+      </EffectCard>
+
+      <EffectCard number={10} title="Blur Reveal">
+        <p class="blur-reveal">Revelar</p>
+      </EffectCard>
+
+      <EffectCard number={11} title="Split Reveal">
+        <p class="split-reveal">
+          <span class="sl">Split</span>
+          <span class="sr">Reveal</span>
+        </p>
+      </EffectCard>
+
+      <EffectCard number={12} title="Neon Glow">
+        <p class="neon-text">Neon</p>
+      </EffectCard>
+
+      <EffectCard number={13} title="Scramble Text">
+        <p class="scramble">Scramble</p>
+      </EffectCard>
+
+    </div>
+  </section>
+
+  <!-- TEXTO -->
+  <section id="texto" class="category-section">
+    <h2 class="cat-title">Texto</h2>
+    <div class="grid">
+
+      <EffectCard number={3} title="Texto Gradiente">
+        <span class="gradient-text">Título</span>
+      </EffectCard>
+
+      <EffectCard number={4} title="Gradiente Animado">
+        <span class="animated-gradient">Título</span>
+      </EffectCard>
+
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .page-header {
+    margin-bottom: 48px;
+  }
+  .page-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: #e2e2f0;
+    margin-bottom: 6px;
+  }
+  .page-header p {
+    font-size: 13.5px;
+    color: #6e6e8a;
+  }
+  .category-section {
+    margin-bottom: 56px;
+    scroll-margin-top: 32px;
+  }
+  .cat-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #7c6af7;
+    border-bottom: 1px solid #1e1e2e;
+    padding-bottom: 10px;
+    margin-bottom: 24px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  /* ── Shimmer Button ── */
+  .shimmer-btn {
+    position: relative;
+    padding: 12px 28px;
+    background: #7c6af7;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .shimmer-btn::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+    transform: skewX(-20deg);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { 0%{left:-100%} 100%{left:160%} }
+
+  /* ── Arrow Button ── */
+  .arrow-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: transparent;
+    color: #e2e2f0;
+    border: 1.5px solid #3a3a55;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: gap .25s, border-color .25s, color .25s;
+  }
+  .arrow-btn:hover { gap: 14px; border-color: #7c6af7; color: #7c6af7; }
+  .arrow { display: inline-block; transition: transform .25s; }
+  .arrow-btn:hover .arrow { transform: translateX(4px); }
+
+  /* ── Gradient Text ── */
+  .gradient-text {
+    background: linear-gradient(135deg, #7c6af7, #e96bff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 36px;
+    font-weight: 700;
+  }
+
+  /* ── Animated Gradient ── */
+  .animated-gradient {
+    background: linear-gradient(270deg, #7c6af7, #e96bff, #4fc3f7, #7c6af7);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-size: 36px;
+    font-weight: 700;
+    animation: grad 4s ease infinite;
+  }
+  @keyframes grad {
+    0%   { background-position: 0% 50%; }
+    50%  { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+  }
+
+  /* ── Word Reveal ── */
+  .word-reveal {
+    font-size: 22px;
+    font-weight: 700;
+    color: #e2e2f0;
+    display: flex;
+    gap: 8px;
+  }
+  .word-reveal span {
+    display: inline-block;
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  .word-reveal.play span {
+    animation: word-up 0.5s ease forwards;
+  }
+  .word-reveal.play span:nth-child(1) { animation-delay: 0s; }
+  .word-reveal.play span:nth-child(2) { animation-delay: .18s; }
+  .word-reveal.play span:nth-child(3) { animation-delay: .36s; }
+  @keyframes word-up { to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Fade da Lateral ── */
+  .fade-side {
+    font-size: 20px;
+    font-weight: 600;
+    color: #e2e2f0;
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  .fade-side.play {
+    animation: fade-left .7s ease forwards;
+  }
+  @keyframes fade-left { to { opacity: 1; transform: translateX(0); } }
+
+  /* ── Texto Digitado ── */
+  .typed {
+    font-size: 20px;
+    font-weight: 600;
+    color: #e2e2f0;
+    min-height: 1.4em;
+  }
+  .typed::after {
+    content: '|';
+    color: #7c6af7;
+    animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ── Glitch ── */
+  .glitch {
+    position: relative;
+    font-size: 28px;
+    font-weight: 700;
+    color: #e2e2f0;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+  }
+  .glitch::before { color: #ff00ea; animation: g1 2.5s infinite; }
+  .glitch::after  { color: #00f5ff; animation: g2 2.5s infinite; }
+  @keyframes g1 {
+    0%,90%,100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+    20% { clip-path: inset(20% 0 60% 0); transform: translate(-3px, 2px); }
+    50% { clip-path: inset(55% 0 25% 0); transform: translate(3px, -1px); }
+  }
+  @keyframes g2 {
+    0%,85%,100% { clip-path: inset(0 0 100% 0); transform: translate(0); }
+    30% { clip-path: inset(60% 0 15% 0); transform: translate(3px, -2px); }
+    60% { clip-path: inset(10% 0 70% 0); transform: translate(-3px, 1px); }
+  }
+
+  /* ── Wave Text ── */
+  .wave-text {
+    font-size: 26px;
+    font-weight: 700;
+    color: #e2e2f0;
+    display: flex;
+  }
+  .wave-text span {
+    display: inline-block;
+    animation: wave-up 1.2s ease-in-out infinite;
+  }
+  .wave-text span:nth-child(1) { animation-delay: 0s; }
+  .wave-text span:nth-child(2) { animation-delay: .1s; }
+  .wave-text span:nth-child(3) { animation-delay: .2s; }
+  .wave-text span:nth-child(4) { animation-delay: .3s; }
+  .wave-text span:nth-child(5) { animation-delay: .4s; }
+  .wave-text span:nth-child(6) { animation-delay: .5s; }
+  .wave-text span:nth-child(7) { animation-delay: .6s; }
+  .wave-text span:nth-child(8) { animation-delay: .7s; }
+  .wave-text span:nth-child(9) { animation-delay: .8s; }
+  @keyframes wave-up {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+
+  /* ── Blur Reveal ── */
+  .blur-reveal {
+    font-size: 24px;
+    font-weight: 700;
+    color: #e2e2f0;
+    opacity: 0;
+    filter: blur(10px);
+  }
+  .blur-reveal.play {
+    animation: blur-in .9s ease forwards;
+  }
+  @keyframes blur-in { to { opacity: 1; filter: blur(0); } }
+
+  /* ── Split Reveal ── */
+  .split-reveal {
+    display: flex;
+    gap: 8px;
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .sl { opacity: 0; transform: translateX(-30px); color: #e2e2f0; }
+  .sr { opacity: 0; transform: translateX(30px);  color: #7c6af7; }
+  .split-reveal.play .sl { animation: sl-in .6s ease forwards; }
+  .split-reveal.play .sr { animation: sl-in .6s ease forwards .1s; }
+  @keyframes sl-in { to { opacity: 1; transform: translateX(0); } }
+
+  /* ── Neon Glow ── */
+  .neon-text {
+    font-size: 30px;
+    font-weight: 700;
+    color: #fff;
+    animation: neon-pulse 2s ease-in-out infinite;
+  }
+  @keyframes neon-pulse {
+    0%, 100% { text-shadow: 0 0 5px #7c6af7, 0 0 15px #7c6af7, 0 0 30px #7c6af7; }
+    50%       { text-shadow: 0 0 2px #e96bff, 0 0 10px #e96bff, 0 0 25px #e96bff, 0 0 50px #e96bff; }
+  }
+
+  /* ── Scramble ── */
+  .scramble {
+    font-size: 22px;
+    font-weight: 700;
+    color: #7c6af7;
+    font-family: 'Fira Code', monospace;
+    letter-spacing: .04em;
+  }
+</style>
+
+<script>
+  // Word Reveal — loop a cada 2.5s
+  const wr = document.querySelector('.word-reveal');
+  if (wr) {
+    const loop = () => {
+      wr.classList.remove('play');
+      void wr.offsetWidth;
+      wr.classList.add('play');
+    };
+    loop();
+    setInterval(loop, 2500);
+  }
+
+  // Fade da Lateral — loop a cada 2.5s
+  const fs = document.querySelector('.fade-side');
+  if (fs) {
+    const loop = () => {
+      fs.classList.remove('play');
+      void fs.offsetWidth;
+      fs.classList.add('play');
+    };
+    loop();
+    setInterval(loop, 2500);
+  }
+
+  // Texto Digitado — loop contínuo
+  const typed = document.querySelector('.typed');
+  if (typed) {
+    const text = 'Olá, mundo!';
+    let i = 0;
+    const type = () => {
+      if (i < text.length) {
+        typed.textContent += text[i++];
+        setTimeout(type, 80);
+      } else {
+        setTimeout(() => { typed.textContent = ''; i = 0; type(); }, 1200);
+      }
+    };
+    type();
+  }
+
+  // Blur Reveal — loop a cada 2.5s
+  const br = document.querySelector('.blur-reveal');
+  if (br) {
+    const loop = () => { br.classList.remove('play'); void br.offsetWidth; br.classList.add('play'); };
+    loop();
+    setInterval(loop, 2500);
+  }
+
+  // Split Reveal — loop a cada 2.5s
+  const sr = document.querySelector('.split-reveal');
+  if (sr) {
+    const loop = () => { sr.classList.remove('play'); void sr.offsetWidth; sr.classList.add('play'); };
+    loop();
+    setInterval(loop, 2800);
+  }
+
+  // Scramble — loop contínuo
+  const scramble = document.querySelector('.scramble');
+  if (scramble) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&';
+    const original = 'Scramble';
+    let iter = 0;
+    const run = () => {
+      const iv = setInterval(() => {
+        scramble.textContent = original.split('').map((c, i) =>
+          i < iter ? original[i] : chars[Math.floor(Math.random() * chars.length)]
+        ).join('');
+        iter += 0.3;
+        if (iter >= original.length) {
+          clearInterval(iv);
+          scramble.textContent = original;
+          iter = 0;
+          setTimeout(run, 2000);
+        }
+      }, 40);
+    };
+    run();
+  }
+</script>

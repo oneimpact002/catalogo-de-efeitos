@@ -1,0 +1,103 @@
+---
+export interface Props { title?: string }
+const { title = 'Catálogo de Efeitos' } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{title}</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --text: #e2e2f0;
+      --muted: #6e6e8a;
+      --accent: #7c6af7;
+      --sidebar-w: 220px;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: var(--sidebar-w);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      overflow-y: auto;
+      padding: 28px 16px;
+    }
+    aside .logo {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 36px;
+      padding-left: 6px;
+    }
+    aside .cat-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0 6px;
+      margin: 22px 0 8px;
+    }
+    aside a {
+      display: block;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: background .15s, color .15s;
+    }
+    aside a:hover, aside a.active {
+      background: rgba(124,106,247,.12);
+      color: var(--text);
+    }
+    main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 40px 48px;
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="logo">⚡ Efeitos UI</div>
+    <div class="cat-label">Botões</div>
+    <a href="#botoes">Botões</a>
+    <div class="cat-label">Texto</div>
+    <a href="#texto">Texto</a>
+    <div class="cat-label">Animações de Texto</div>
+    <a href="#animacoes-texto">Animações de Texto</a>
+  </aside>
+  <main>
+    <slot />
+  </main>
+  <script>
+    const links = document.querySelectorAll('aside a');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          const a = document.querySelector(`aside a[href="#${e.target.id}"]`);
+          if (a) a.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    document.querySelectorAll('section[id]').forEach(s => observer.observe(s));
+  </script>
+</body>
+</html>

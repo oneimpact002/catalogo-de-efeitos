@@ -1,0 +1,54 @@
+---
+export interface Props {
+  number: number;
+  title: string;
+}
+const { number, title } = Astro.props;
+---
+
+<div class="effect-card">
+  <div class="preview">
+    <slot />
+  </div>
+  <div class="info">
+    <span class="num">#{String(number).padStart(2, '0')}</span>
+    <span class="name">{title}</span>
+  </div>
+</div>
+
+<style>
+  .effect-card {
+    border: 1px solid #1e1e2e;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0d0d14;
+    transition: border-color .2s;
+  }
+  .effect-card:hover { border-color: #7c6af7; }
+  .preview {
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .info {
+    border-top: 1px solid #1e1e2e;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #13131a;
+  }
+  .num {
+    font-size: 11px;
+    font-weight: 700;
+    color: #7c6af7;
+    font-family: 'Fira Code', monospace;
+  }
+  .name {
+    font-size: 13px;
+    color: #a0a0c0;
+    font-weight: 500;
+  }
+</style>
